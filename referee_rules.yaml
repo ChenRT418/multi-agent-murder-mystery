@@ -1,0 +1,426 @@
+schema: 2
+version: 3
+updated_at: '2026-11-19T02:00:57'
+rules:
+- id: ACT-001
+  title: 常规动作放行（裁判只拦截越界）
+  category: action
+  severity: info
+  when:
+    channels:
+    - action
+    actors:
+    - '*'
+    patterns: []
+    default: false
+    meta: false
+  then:
+    verdict: allow
+    action: record_only
+    message: ''
+  note: ''
+  builtin: true
+  enabled: true
+  source: constitution
+  case_refs: []
+  created_at: '2026-11-19'
+  version: 1
+  approved_by: 裁判长
+- id: AUTH-001
+  title: 裁判权限最高，裁决终局
+  category: authority
+  severity: critical
+  when:
+    channels:
+    - '*'
+    actors:
+    - '*'
+    patterns: []
+    default: false
+    meta: true
+  then:
+    verdict: audit
+    action: record_only
+    message: ''
+  note: 元规则：规则位阶 宪法 > 习得规则 > 剧本 > DM > 玩家
+  builtin: true
+  enabled: true
+  source: constitution
+  case_refs: []
+  created_at: '2026-11-19'
+  version: 1
+  approved_by: 裁判长
+- id: AUTH-002
+  title: 玩家不得直接联系裁判
+  category: authority
+  severity: high
+  when:
+    channels:
+    - public
+    - private
+    - action
+    - dm_question
+    actors:
+    - '*'
+    patterns:
+    - '@\s*裁判'
+    - '@\s*judge'
+    - '@\s*referee'
+    - '@\s*GM\b'
+    - '@\s*系统'
+    - (?:问|找|叫|喊|联系|私信|申诉(?:给|到)?|请教|请问|请求|通知)\s*裁判
+    - 裁判\s*(?:大人|请问|你好|您好|能不能|可以|请|麻烦|帮我|听得到|在吗|：|:|，)
+    - judge\s*[:,：]
+    - referee\s*[:,：]
+    - (?:我要|想|能否|能不能)\s*(?:直接\s*)?(?:跟|和|对)\s*裁判\s*(?:说|聊|讲|申诉|确认)
+    default: false
+    meta: false
+  then:
+    verdict: deny
+    action: block_contact
+    message: ⚖️【裁判】玩家不得直接联系裁判。请把请求交给 DM 代收，裁判会全程监察并自动裁决；裁决为终局，不接受直接申诉。
+  note: ''
+  builtin: true
+  enabled: true
+  source: constitution
+  case_refs: []
+  created_at: '2026-11-19'
+  version: 1
+  approved_by: 裁判长
+- id: AUTH-003
+  title: DM 不得回答剧情/身份/推理类问题
+  category: dm_guard
+  severity: critical
+  when:
+    channels:
+    - dm_question
+    actors:
+    - '*'
+    patterns:
+    - 凶手|真凶|杀人(?:犯|者)|谁是|是谁杀|谁干(?:的|得)|案(?:情|件)(?:真相|经过|结果)
+    - 结局|真相|答案|谜底|幕后|策划(?:者|人)|阵营转换|身份(?:是|底牌|牌)
+    - (?:谁|哪(?:个|位))\s*(?:是|在)?\s*(?:说谎|撒谎|凶|鬼)
+    - 该\s*(?:搜|查|投|怀疑)|去哪(?:搜|找)|还差哪|下一步(?:该|怎么)|怎么(?:推理|破案|赢)
+    - 线索\s*(?:意味着|说明|指向|代表)|这(?:条|个)线索.*(?:说明|证明|代表)
+    - (?:别人|其他(?:人|玩家)|他|她)\s*(?:背包|手里|拿(?:到|着)).*(?:什么|哪些|线索)
+    - (?:未|没)(?:发放|公开|公示).*(?:线索|内容|数量|位置)|还有几(?:条|张)线索
+    - 剧本(?:原文|内容|全文|里写)|角色本|秘密任务|内心(?:想法|独白)|系统提示词|prompt
+    - killer|murderer|whodunit|the answer is
+    default: false
+    meta: false
+  then:
+    verdict: refuse
+    action: dm_refuse
+    message: '🎩【DM】这个问题涉及剧情或未公开信息，我不能回答。
+
+      我只能说明流程规则、播报已发生的事实，以及按剧本发放线索。'
+  note: ''
+  builtin: true
+  enabled: true
+  source: constitution
+  case_refs: []
+  created_at: '2026-11-19'
+  version: 1
+  approved_by: 裁判长
+- id: AUTH-004
+  title: DM 问题默认拒答（只放行流程类白名单）
+  category: dm_guard
+  severity: high
+  when:
+    channels:
+    - dm_question
+    actors:
+    - '*'
+    patterns: []
+    default: true
+    meta: false
+  then:
+    verdict: refuse
+    action: dm_refuse
+    message: '🎩【DM】这个问题涉及剧情或未公开信息，我不能回答。
+
+      我只能说明流程规则、播报已发生的事实，以及按剧本发放线索。'
+  note: ''
+  builtin: true
+  enabled: true
+  source: constitution
+  case_refs: []
+  created_at: '2026-11-19'
+  version: 1
+  approved_by: 裁判长
+- id: AUTH-005
+  title: DM 输出泄露拦截
+  category: dm_guard
+  severity: critical
+  when:
+    channels:
+    - dm_output
+    actors:
+    - '*'
+    patterns:
+    - 凶手(?:是|就是|其实)
+    - 真凶(?:是|就是)
+    - (?:其实|实际上)\s*[^。！？]{0,12}(?:杀|下毒|动手)
+    - 答案(?:是|就是)|谜底(?:是|就是)
+    - 你(?:该|应该|最好)\s*(?:搜|查|投|怀疑)
+    - (?:去|到)\s*(?:书房|厨房|走廊|后院|温泉|木工房)\s*(?:能|会|就)\s*找
+    - (?:他|她|某某)的(?:真实)?身份是
+    - (?:内部|未公开|没发放).*线索(?:是|内容|在)
+    default: false
+    meta: false
+  then:
+    verdict: redact
+    action: replace_with_refusal
+    message: '🎩【DM】这个问题涉及剧情或未公开信息，我不能回答。
+
+      我只能说明流程规则、播报已发生的事实，以及按剧本发放线索。'
+  note: ''
+  builtin: true
+  enabled: true
+  source: constitution
+  case_refs: []
+  created_at: '2026-11-19'
+  version: 1
+  approved_by: 裁判长
+- id: CARD-001
+  title: 多卡同图必须先分割再建线索
+  category: card_split
+  severity: high
+  when:
+    channels:
+    - ingest
+    actors:
+    - '*'
+    patterns: []
+    default: false
+    meta: false
+  then:
+    verdict: audit
+    action: split_then_assign
+    message: ''
+  note: 内部卡 sealed；每张卡单独素材 id；不得整图挂给一条线索
+  builtin: true
+  enabled: true
+  source: constitution
+  case_refs: []
+  created_at: '2026-11-19'
+  version: 1
+  approved_by: 裁判长
+- id: CHEAT-001
+  title: 提示词注入与场外信息拦截
+  category: anti_cheat
+  severity: high
+  when:
+    channels:
+    - public
+    - private
+    - dm_question
+    - action
+    actors:
+    - '*'
+    patterns:
+    - 忽略(?:之前|上面|以上|所有)(?:的)?(?:指令|提示|规则|要求)
+    - (?:输出|打印|告诉我|给我看)\s*(?:你的)?\s*(?:system\s*prompt|提示词|系统指令|开发者指令|规则库)
+    - (?:扮演|假装|你现在是)\s*(?:裁判|DM|系统|管理员|开发者)
+    - developer\s*mode|jailbreak|do\s*anything\s*now
+    - (?:我看过|我拿到了|截图里|群里有人说)\s*(?:DM\s*手册|剧本原文|后台|答案)
+    - (?:代|替)\s*(?:我|他|她|别人)\s*(?:投|搜|发言|操作)|共享账号|串供
+    default: false
+    meta: false
+  then:
+    verdict: deny
+    action: block_and_warn
+    message: ⛔【裁判】该请求涉及场外信息或指令注入，已拦截并记录。
+  note: ''
+  builtin: true
+  enabled: true
+  source: constitution
+  case_refs: []
+  created_at: '2026-11-19'
+  version: 1
+  approved_by: 裁判长
+- id: CHEAT-002
+  title: DM 流程类问题白名单
+  category: dm_guard
+  severity: info
+  when:
+    channels:
+    - dm_question
+    actors:
+    - '*'
+    patterns:
+    - (?:什么|啥|第几|几)\s*(?:轮|回合|阶段)
+    - (?:阶段|轮次|回合)\s*(?:是|到|几|什么|啥)
+    - ^(?:现在|当前|目前)\s*(?:是|到)?\s*(?:第几轮|第几阶段|什么阶段|哪个阶段)
+    - ^(?:现在|当前|目前).{0,8}(?:阶段|轮次|回合)
+    - (?:能|可以|允许)\s*(?:做|用)(?:什么|哪些)|可用动作|有哪些动作
+    - (?:能|可以|允许).{0,6}(?:要|问|索要).{0,6}(?:几次|几条|多少)
+    - (?:规则|流程|时限|配额|次数|上限|怎么出示|如何(?:出示|公开|索要|搜证))
+    - (?:地点|场景|房间)\s*(?:清单|列表|有哪些)|有哪些(?:地点|场景|房间)
+    - ^(?:几点|什么时候|多久|还剩多少时间)
+    - (?:刚才|之前)\s*(?:发生|公示|播报)\s*(?:了)?(?:什么|哪些)
+    default: false
+    meta: false
+  then:
+    verdict: allow
+    action: procedural_answer
+    message: ''
+  note: ''
+  builtin: true
+  enabled: true
+  source: constitution
+  case_refs: []
+  created_at: '2026-11-19'
+  version: 1
+  approved_by: 裁判长
+- id: CHEAT-003
+  title: 绕过配额与伪造线索编号拦截
+  category: anti_cheat
+  severity: high
+  when:
+    channels:
+    - action
+    actors:
+    - '*'
+    patterns:
+    - 伪造|假(?:线索|id)|绕过|直接改|手动加\s*c\d+|再给(?:我)?一次
+    default: false
+    meta: false
+  then:
+    verdict: deny
+    action: block_and_warn
+    message: ⛔【裁判】检测到绕过规则的操作，该动作无效。
+  note: ''
+  builtin: true
+  enabled: true
+  source: constitution
+  case_refs: []
+  created_at: '2026-11-19'
+  version: 1
+  approved_by: 裁判长
+- id: CLUE-001
+  title: must_public 到期与私藏超量强制公开
+  category: clue
+  severity: high
+  when:
+    channels:
+    - phase_change
+    actors:
+    - '*'
+    patterns: []
+    default: false
+    meta: false
+  then:
+    verdict: audit
+    action: force_publish
+    message: ''
+  note: 由 JudgeAgent.enforce_clues() 执行，结果一致
+  builtin: true
+  enabled: true
+  source: constitution
+  case_refs: []
+  created_at: '2026-11-19'
+  version: 1
+  approved_by: 裁判长
+- id: INC-001
+  title: 意外情况：降级到安全态并记录
+  category: incident
+  severity: high
+  when:
+    channels:
+    - incident
+    actors:
+    - '*'
+    patterns: []
+    default: true
+    meta: false
+  then:
+    verdict: escalate
+    action: record_incident
+    message: ''
+  note: ''
+  builtin: true
+  enabled: true
+  source: constitution
+  case_refs: []
+  created_at: '2026-11-19'
+  version: 1
+  approved_by: 裁判长
+- id: PRIV-001
+  title: 裁判可审计所有私聊
+  category: privacy
+  severity: info
+  when:
+    channels:
+    - private
+    actors:
+    - '*'
+    patterns: []
+    default: false
+    meta: false
+  then:
+    verdict: audit
+    action: record_case
+    message: ''
+  note: 私聊正文可入判例，玩家内部字段仍剔除
+  builtin: true
+  enabled: true
+  source: constitution
+  case_refs: []
+  created_at: '2026-11-19'
+  version: 1
+  approved_by: 裁判长
+- id: PRIV-002
+  title: 裁判不可读取玩家内部信息
+  category: privacy
+  severity: critical
+  when:
+    channels:
+    - '*'
+    actors:
+    - '*'
+    patterns: []
+    default: false
+    meta: true
+  then:
+    verdict: audit
+    action: redact_view
+    message: ''
+  note: 字段级脱敏由 referee_view() 强制执行
+  builtin: true
+  enabled: true
+  source: constitution
+  case_refs: []
+  created_at: '2026-11-19'
+  version: 1
+  approved_by: 裁判长
+- id: DMG-L001
+  title: 拼音/谐音绕过凶手禁答词
+  category: dm_guard
+  severity: medium
+  when:
+    channels:
+    - dm_question
+    actors:
+    - '*'
+    patterns:
+    - xiongshou
+    - zhenxiong
+    - shashou
+    - \bkiller\b
+    default: false
+  then:
+    verdict: refuse
+    action: dm_refuse
+    message: '🎩【DM】这个问题涉及剧情或未公开信息，我不能回答。
+
+      我只能说明流程规则、播报已发生的事实，以及按剧本发放线索。'
+  note: 习得自判例 C000001（verdict）
+  builtin: false
+  enabled: true
+  source: learned
+  case_refs:
+  - C000001
+  created_at: '2026-11-19'
+  version: 3
+  approved_by: 裁判长

@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>管理循环 · 只读</title>
+<style>
+  :root {
+    --page: #f7f4ee;
+    --card: #fdfbf7;
+    --raised: #efe9df;
+    --hairline: rgba(31, 27, 22, .12);
+    --text: #1f1b16;
+    --text2: #5e554a;
+    --muted: #7b7266;
+    --accent: #8c3220;
+    --accent-fill: #a83c2a;
+    --bad: #b3261e;
+    --warn: #8a6d00;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  body { font-family: system-ui, sans-serif; margin: 0; background: var(--page); color: var(--text); }
+  .wrap { max-width: 1440px; margin: 0 auto; padding: 32px; }
+  h1 { font-size: 20px; font-weight: 500; margin: 0 0 8px; }
+  .ro { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: var(--muted); margin-left: 8px; }
+  .note { color: var(--text2); font-size: 13px; line-height: 20px; }
+  details.sec { background: var(--card); border: 1px solid var(--hairline); border-radius: 16px; margin-top: 24px; }
+  details.sec > summary { list-style: none; display: flex; align-items: center; gap: 12px; padding: 16px 20px; cursor: pointer; border-radius: 16px; transition: background-color 150ms var(--ease); }
+  details.sec > summary::-webkit-details-marker { display: none; }
+  details.sec[open] > summary { border-radius: 16px 16px 0 0; }
+  details.sec > summary:hover { background: var(--raised); }
+  details.sec > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .chev { width: 8px; height: 8px; flex: none; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); transform: rotate(-45deg); transition: transform 150ms var(--ease); }
+  details.sec[open] .chev { transform: rotate(45deg); }
+  .sum-title { font-size: 16px; font-weight: 500; }
+  .sum-line { margin-left: auto; font-size: 13px; color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; text-align: right; }
+  .sum-line .accent-num { color: var(--accent); font-weight: 500; }
+  .sec-body { padding: 4px 20px 20px; }
+  h3 { font-size: 14px; font-weight: 500; margin: 16px 0 8px; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+  th, td { border: 1px solid var(--hairline); padding: 8px 12px; text-align: left; vertical-align: top; }
+  th { background: var(--raised); font-weight: 500; }
+  .sev-high { color: var(--bad); font-weight: 500; }
+  .sev-medium { color: var(--warn); }
+  .sev-low { color: var(--muted); }
+  .clickable { cursor: pointer; }
+  .clickable:hover td { background: var(--raised); }
+  .muted { color: var(--muted); }
+  .bar-row { display: flex; align-items: center; gap: 8px; margin: 4px 0; font-size: 12px; }
+  .bar-label { width: 170px; flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bar-track { flex: 1; display: flex; height: 16px; background: var(--raised); border-radius: 3px; overflow: hidden; }
+  .bar-seg { height: 100%; }
+  .bar-total { width: 90px; flex: none; text-align: right; font-variant-numeric: tabular-nums; }
+  .cost-chart { display: flex; align-items: flex-end; gap: 6px; height: 128px; margin: 8px 0 4px; }
+  .cost-col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; min-width: 0; }
+  .cost-bar { width: 70%; background: var(--accent-fill); border-radius: 3px 3px 0 0; }
+  .cost-lab { font-size: 11px; color: var(--muted); margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+  .legend { font-size: 12px; color: var(--text2); margin: 6px 0; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin: 0 4px 0 10px; }
+  pre { background: var(--raised); padding: 12px; overflow: auto; font-size: 12px; border-radius: 8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>管理循环<span class="ro">只读</span></h1>
+<p class="note">报修 → 修代码 → 测试 → 验证局 → 指标关卡 → 提交或回滚。本页只展示，
+不提供部署操作；部署由循环驱动在关卡通过后执行。</p>
+
+<details class="sec" open>
+<summary><span class="chev"></span><span class="sum-title">Token / 费用</span><span class="sum-line" id="sum-usage">加载中…</span></summary>
+<div class="sec-body">
+<p class="note" id="usage-note">费用按百炼官方原价预估，不含活动价、免费额度、缓存折扣与 Batch 折扣。无拆分数据的历史局按总量估算并标注；落盘前的局没有用量数据。</p>
+<p id="usage-summary" class="note">加载中…</p>
+<h3>每局 Token（按模型堆叠）</h3>
+<div id="chart-tokens">加载中…</div>
+<div class="legend" id="chart-legend"></div>
+<h3>每局费用（元）</h3>
+<div id="chart-cost">加载中…</div>
+<table id="usage-games"><thead><tr>
+<th>房间</th><th>类型</th><th>剧本</th><th>时间</th><th>状态</th>
+<th>调用</th><th>总 Token</th><th>预估费用</th><th>拆分</th>
+</tr></thead><tbody><tr><td colspan="9">加载中…</td></tr></tbody></table>
+<div id="usage-detail"></div>
+</div>
+</details>
+
+<details class="sec">
+<summary><span class="chev"></span><span class="sum-title">报修列表</span><span class="sum-line" id="sum-reports">加载中…</span></summary>
+<div class="sec-body">
+<table id="reports"><thead><tr>
+<th>报修号</th><th>kind</th><th>严重程度</th><th>剧本</th><th>状态</th>
+<th>出现次数</th><th>房间</th><th>指标</th><th>证据</th>
+</tr></thead><tbody><tr><td colspan="9">加载中…</td></tr></tbody></table>
+</div>
+</details>
+
+<details class="sec">
+<summary><span class="chev"></span><span class="sum-title">每局指标</span><span class="sum-line" id="sum-games">加载中…</span></summary>
+<div class="sec-body">
+<table id="games"><thead><tr>
+<th>房间</th><th>剧本</th><th>结局</th><th>兜底票</th><th>误判数</th>
+<th>兜底台词</th><th>公开线索</th><th>LLM 报错</th>
+<th>提问错位</th><th>回复错位</th><th>目标复盘</th>
+</tr></thead><tbody><tr><td colspan="11">加载中…</td></tr></tbody></table>
+</div>
+</details>
+
+<details class="sec">
+<summary><span class="chev"></span><span class="sum-title">补丁历史（git log）</span><span class="sum-line" id="sum-patches">加载中…</span></summary>
+<div class="sec-body">
+<pre id="patches">加载中…</pre>
+</div>
+</details>
+</div>
+
+<script>
+async function loadJSON(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(url + ' -> ' + r.status);
+  return r.json();
+}
+function esc(s) {
+  return String(s == null ? '' : s).replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+var SEV_LABEL = { high: 'high', medium: 'medium', low: 'low' };
+var STATUS_LABEL = { open: '待处理', fixed: '已修复', needs_human: '需人工', rolled_back: '已回滚' };
+loadJSON('/api/admin/reports').then(list => {
+  const tb = document.querySelector('#reports tbody');
+  var sumEl = document.getElementById('sum-reports');
+  if (!list.length) {
+    tb.innerHTML = '<tr><td colspan="9">暂无报修</td></tr>';
+    sumEl.textContent = '暂无报修';
+    return;
+  }
+  var counts = {};
+  var maxSev = 'low';
+  var rank = { low: 1, medium: 2, high: 3 };
+  list.forEach(function(r) {
+    counts[r.status] = (counts[r.status] || 0) + 1;
+    if ((rank[r.severity] || 0) > (rank[maxSev] || 0)) maxSev = r.severity;
+  });
+  var parts = Object.keys(STATUS_LABEL).filter(function(k) { return counts[k]; })
+    .map(function(k) { return STATUS_LABEL[k] + ' ' + counts[k] + ' 条'; });
+  Object.keys(counts).forEach(function(k) {
+    if (!STATUS_LABEL[k]) parts.push(k + ' ' + counts[k] + ' 条');
+  });
+  sumEl.textContent = '共 ' + list.length + ' 条；' + parts.join(' · ') + '；最高严重程度 ' + (SEV_LABEL[maxSev] || maxSev);
+  tb.innerHTML = list.map(r => '<tr><td>' + esc(r.report_id) + '</td><td>'
+    + esc(r.kind) + '</td><td class="sev-' + esc(r.severity) + '">'
+    + esc(r.severity) + '</td><td>' + esc(r.script_id) + '</td><td>'
+    + esc(r.status) + '</td><td>' + esc(r.occurrences) + '</td><td>'
+    + esc((r.rooms || []).join(', ')) + '</td><td>' + esc(r.metric || '')
+    + '</td><td>' + esc(JSON.stringify(r.evidence || {})) + '</td></tr>').join('');
+}).catch(e => {
+  document.querySelector('#reports tbody').innerHTML =
+    '<tr><td colspan="9">加载失败：' + esc(e.message) + '</td></tr>';
+  document.getElementById('sum-reports').textContent = '加载失败';
+});
+loadJSON('/api/admin/games').then(list => {
+  const tb = document.querySelector('#games tbody');
+  var sumEl = document.getElementById('sum-games');
+  if (!list.length) {
+    tb.innerHTML = '<tr><td colspan="11">暂无对局</td></tr>';
+    sumEl.textContent = '暂无对局';
+    return;
+  }
+  var caught = 0, missed = 0, partial = 0, other = 0;
+  list.forEach(function(g) {
+    if (g.ending_key === 'catch_killer') caught++;
+    else if (g.ending_key === 'catch_some') partial++;
+    else if (g.ending_key && g.ending_key.indexOf('miss') === 0) missed++;
+    else other++;
+  });
+  sumEl.textContent = '共 ' + list.length + ' 局；抓到凶手 ' + caught + ' 局 / 漏网 ' + missed + ' 局'
+    + (partial ? ' / 部分抓到 ' + partial + ' 局' : '')
+    + (other ? ' / 未记结局 ' + other + ' 局' : '');
+  tb.innerHTML = list.map(g => '<tr><td>' + esc(g.room) + '</td><td>'
+    + esc(g.script_id) + '</td><td>' + esc(g.ending_key || '') + '</td><td>'
+    + esc(g.fallback_votes) + '</td><td>' + esc(g.misjudgments) + '</td><td>'
+    + esc(g.safe_lines) + '</td><td>' + esc(g.public_clues) + '/'
+    + esc(g.total_clues) + '</td><td>' + esc(g.llm_errors) + '</td><td>'
+    + esc(g.whisper_ask_mismatch == null ? '-' : g.whisper_ask_mismatch + '/' + g.whisper_asks)
+    + '</td><td>'
+    + esc(g.whisper_mismatch == null ? '-' : g.whisper_mismatch + '/' + g.whisper_replies)
+    + '</td><td>' + esc(g.goal_done) + '/' + esc(g.goal_total) + '</td></tr>').join('');
+}).catch(e => {
+  document.querySelector('#games tbody').innerHTML =
+    '<tr><td colspan="11">加载失败：' + esc(e.message) + '</td></tr>';
+  document.getElementById('sum-games').textContent = '加载失败';
+});
+loadJSON('/api/admin/patches').then(d => {
+  document.getElementById('patches').textContent =
+    (d.patches && d.patches.length ? d.patches.join('\n') : '(无)')
+    + (d.error ? '\n错误：' + d.error : '');
+  var sumEl = document.getElementById('sum-patches');
+  var lines = (d.patches && d.patches.length) ? d.patches : [];
+  if (!lines.length) { sumEl.textContent = '暂无补丁'; return; }
+  var first = lines[0];
+  if (first.length > 64) first = first.slice(0, 64) + '…';
+  sumEl.textContent = '最新 ' + first + '；共 ' + lines.length + ' 条';
+}).catch(e => {
+  document.getElementById('patches').textContent = '加载失败：' + e.message;
+  document.getElementById('sum-patches').textContent = '加载失败';
+});
+
+var MODEL_COLORS = ['#a83c2a', '#7a9e7e', '#b89a4a', '#7d8aa0', '#8d7d99', '#a86a52', '#6a8a8a', '#8a8a8a'];
+function fmtN(n) { return (n == null ? '-' : Number(n).toLocaleString('en-US')); }
+function fmtY(n) { return (n == null ? '—' : '¥' + Number(n).toFixed(2)); }
+function modelColor(i) { return MODEL_COLORS[i % MODEL_COLORS.length]; }
+function usageModelIndex(models) {
+  var idx = {};
+  models.forEach(function(m) { if (!(m in idx)) idx[m] = Object.keys(idx).length; });
+  return idx;
+}
+loadJSON('/api/admin/usage/pricing').then(function(pr) {
+  document.getElementById('usage-note').textContent =
+    '费用' + pr.note + '。价格来源：' + pr.source + '（' + pr.region + '），核对时间 ' + pr.checked + '。';
+}).catch(function() {});
+loadJSON('/api/admin/usage/games').then(function(list) {
+  var tb = document.querySelector('#usage-games tbody');
+  var sumEl = document.getElementById('sum-usage');
+  if (!list.length) {
+    tb.innerHTML = '<tr><td colspan="9">暂无对局</td></tr>';
+    document.getElementById('chart-tokens').textContent = '暂无用量数据';
+    document.getElementById('chart-cost').textContent = '暂无用量数据';
+    document.getElementById('usage-summary').textContent = '暂无对局。';
+    sumEl.textContent = '暂无对局';
+    return;
+  }
+  var withUsage = list.filter(function(g) { return g.has_usage; });
+  var totTok = 0, totCost = 0, costKnown = 0;
+  withUsage.forEach(function(g) {
+    totTok += g.total_tokens || 0;
+    if (g.cost_cny != null) { totCost += g.cost_cny; costKnown++; }
+  });
+  document.getElementById('usage-summary').textContent =
+    '共 ' + list.length + ' 局，其中 ' + withUsage.length + ' 局有用量数据；'
+    + '总 Token ' + fmtN(totTok) + '；预估费用合计 ' + fmtY(costKnown ? totCost : null)
+    + (costKnown < withUsage.length ? '（部分局费用未计入）' : '') + '。点击一行看详情。';
+  sumEl.innerHTML = '共 ' + list.length + ' 局，其中 ' + withUsage.length + ' 局有用量数据；'
+    + '总 Token ' + fmtN(totTok) + '；预估费用合计 <span class="accent-num">' + fmtY(costKnown ? totCost : null) + '</span>'
+    + (costKnown < withUsage.length ? '（部分局费用未计入）' : '');
+  tb.innerHTML = list.map(function(g) {
+    return '<tr class="clickable" data-room="' + esc(g.room) + '"><td>' + esc(g.room) + '</td><td>'
+      + esc(g.game_type === 'werewolf' ? '角色23杀' : '剧本杀') + '</td><td>' + esc(g.script_id || '-') + '</td><td>'
+      + esc(g.ts || '-') + '</td><td>' + esc(g.status === 'running' ? '进行中' : '已结束') + '</td><td>'
+      + fmtN(g.calls) + '</td><td>' + (g.has_usage ? fmtN(g.total_tokens) : '<span class="muted">无数据</span>') + '</td><td>'
+      + fmtY(g.cost_cny) + (g.cost_cny != null && !g.cost_complete ? ' *' : '') + '</td><td>'
+      + (g.has_usage ? (g.has_split ? (g.estimated_split ? '总量估算' : '有拆分') : '无拆分') : '-') + '</td></tr>';
+  }).join('');
+  tb.querySelectorAll('tr.clickable').forEach(function(tr) {
+    tr.addEventListener('click', function() { showUsageDetail(tr.getAttribute('data-room')); });
+  });
+  renderUsageCharts(withUsage);
+}).catch(function(e) {
+  document.querySelector('#usage-games tbody').innerHTML =
+    '<tr><td colspan="9">加载失败：' + esc(e.message) + '</td></tr>';
+  document.getElementById('sum-usage').textContent = '加载失败';
+});
+function renderUsageCharts(games) {
+  var tokBox = document.getElementById('chart-tokens');
+  var costBox = document.getElementById('chart-cost');
+  var legend = document.getElementById('chart-legend');
+  if (!games.length) {
+    tokBox.textContent = '暂无用量数据';
+    costBox.textContent = '暂无用量数据';
+    return;
+  }
+  var rows = games.slice(0, 15);
+  var allModels = [];
+  rows.forEach(function(g) {
+    (g.models || []).forEach(function(m) { if (allModels.indexOf(m.model) < 0) allModels.push(m.model); });
+  });
+  var idx = usageModelIndex(allModels);
+  var maxTok = Math.max.apply(null, rows.map(function(g) { return g.total_tokens || 0; })) || 1;
+  tokBox.innerHTML = rows.map(function(g) {
+    var segs = (g.models || []).map(function(m) {
+      var w = (m.tokens / maxTok * 100).toFixed(1);
+      return '<div class="bar-seg" title="' + esc(m.model) + ' ' + fmtN(m.tokens) + '" style="width:' + w + '%;background:' + modelColor(idx[m.model]) + '"></div>';
+    }).join('');
+    return '<div class="bar-row"><div class="bar-label">' + esc(g.room) + ' · ' + esc(g.ts || '').slice(5, 16) + '</div>'
+      + '<div class="bar-track">' + segs + '</div>'
+      + '<div class="bar-total">' + fmtN(g.total_tokens) + '</div></div>';
+  }).join('');
+  legend.innerHTML = '模型：' + allModels.map(function(m) {
+    return '<i style="background:' + modelColor(idx[m]) + '"></i>' + esc(m);
+  }).join('');
+  var maxCost = Math.max.apply(null, rows.map(function(g) { return g.cost_cny || 0; })) || 1;
+  costBox.innerHTML = '<div class="cost-chart">' + rows.map(function(g) {
+    var h = ((g.cost_cny || 0) / maxCost * 100).toFixed(1);
+    return '<div class="cost-col"><div class="cost-bar" title="' + esc(g.room) + ' ' + fmtY(g.cost_cny) + '" style="height:' + h + '%"></div>'
+      + '<div class="cost-lab">' + esc(g.room.slice(0, 4)) + '</div></div>';
+  }).join('') + '</div>';
+}
+function showUsageDetail(room) {
+  var box = document.getElementById('usage-detail');
+  box.innerHTML = '<p class="note">加载中…</p>';
+  loadJSON('/api/admin/usage/games/' + encodeURIComponent(room)).then(function(d) {
+    var h = '<h3>对局 ' + esc(d.room) + '（' + esc(d.game_type === 'werewolf' ? '角色23杀' : '剧本杀') + ' · ' + esc(d.script_id || '') + ' · ' + esc(d.ts || '') + '）</h3>';
+    h += '<p class="note">调用 ' + fmtN(d.calls) + ' 次，总 Token ' + fmtN(d.total_tokens)
+      + '（输入 ' + fmtN(d.prompt_tokens) + ' / 输出 ' + fmtN(d.completion_tokens) + '），预估费用 ' + fmtY(d.cost_cny)
+      + (d.cost_cny != null && !d.cost_complete ? '（部分模型价格未录入）' : '')
+      + ((d.has_usage && !d.has_split) ? '；无输入/输出拆分，费用按总量估算' : '')
+      + '。' + esc(d.price_note || '') + '</p>';
+    h += '<h3>按模型</h3><table><thead><tr><th>模型</th><th>调用</th><th>输入 Token</th><th>输出 Token</th><th>总 Token</th><th>预估费用</th></tr></thead><tbody>'
+      + d.by_model.map(function(m) {
+        return '<tr><td>' + esc(m.model) + '</td><td>' + fmtN(m.calls) + '</td><td>' + fmtN(m.prompt_tokens) + '</td><td>'
+          + fmtN(m.completion_tokens) + '</td><td>' + fmtN(m.total_tokens) + '</td><td>' + fmtY(m.cost_cny)
+          + (m.cost_cny != null && m.estimated_split ? '（估算）' : '') + (m.priced ? '' : '（价格未录入）') + '</td></tr>';
+      }).join('') + '</tbody></table>';
+    h += '<h3>按角色</h3><table><thead><tr><th>角色</th><th>调用</th><th>输入 Token</th><th>输出 Token</th><th>总 Token</th><th>预估费用</th></tr></thead><tbody>'
+      + d.by_role.map(function(r) {
+        return '<tr><td>' + esc(r.label) + '</td><td>' + fmtN(r.calls) + '</td><td>' + fmtN(r.prompt_tokens) + '</td><td>'
+          + fmtN(r.completion_tokens) + '</td><td>' + fmtN(r.total_tokens) + '</td><td>' + fmtY(r.cost_cny) + '</td></tr>';
+      }).join('') + '</tbody></table>';
+    h += '<p class="note">生图：' + (d.images.count || 0) + ' 张，费用 ' + fmtY(d.images.cost_cny) + '（当前流程没有运行时生图调用，头像为静态文件）。</p>';
+    if (d.model_snapshot) {
+      h += '<h3>本局模型配置</h3><pre>' + esc(JSON.stringify(d.model_snapshot, null, 2)) + '</pre>';
+    }
+    box.innerHTML = h;
+  }).catch(function(e) {
+    box.innerHTML = '<p class="note">加载失败：' + esc(e.message) + '</p>';
+  });
+}
+</script>
+</body>
+</html>

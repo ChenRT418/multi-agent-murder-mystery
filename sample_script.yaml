@@ -1,0 +1,132 @@
+meta:
+  name: 雨夜民宿
+  max_player: 6
+  min_player: 2
+  desc: 暴雨封山，民宿老板死在书房，凶手藏在众人之中
+  rule: 公聊自由发言；DM 先发场景线索，玩家再搜证；私藏超限会被裁判强制公示
+  rules:
+    requests_per_round: 1
+    max_private_clues: 2
+    hide_rounds: 1
+  phase_lines:
+    read: 暴雨把山路冲断了。民宿老板死在书房，警察最早也要明天才能上来。天亮之前，你们得自己找出凶手。
+    search: 你可以在民宿里走动了。书房、走廊、木工房间、厨房各查一遍——查到的东西先攥在自己手里。
+    public_chat: 回到客厅。现在可以摊牌了：说什么、瞒什么，自己决定。
+    private_chat: 有人想单独聊聊。走廊尽头没灯，说话小声点。
+    vote: 天快亮了。最后一次机会，把票投给你认为的凶手。
+
+characters:
+  killer_01:
+    name: 林木工
+    identity: ai_killer
+    secret: 我用书房台灯的电线勒死了老板，因为他欠我十万块拒不归还
+    background: 民宿维修木工，昨晚留在民宿过夜，手上有旧伤
+    alibi: 昨晚一整夜都在后院工具房修家具，没进过主屋，也没碰过书房的东西
+    can_search: true
+  npc_01:
+    name: 老板娘
+    identity: npc
+    secret: 我知道老板在外欠债，但我没有杀人，我昨晚在房里哭
+    background: 死者妻子，昨晚很早就回房休息
+    alibi: 跟老板吵完架就回房了，一整晚没出过门
+    can_search: true
+  npc_02:
+    name: 周谨
+    identity: npc
+    secret: 我半夜去过书房，想偷老板收着的账本，但进去时他已经死了
+    background: 民宿住客，做财务的，最近被老板催债催得紧
+    alibi: 在自己房间算账，十一点就睡了
+    can_search: true
+
+clues:
+  c001:
+    name: 台灯电线
+    place: 书房
+    desc: 电线中段有新鲜勒痕，末端被剪断
+    dm: {round: 1, phase: search, to: all}
+    vis: public
+  c002:
+    name: 欠条
+    place: 木工房间
+    desc: 老板签字的欠条，金额十万，日期是三个月前
+    holder: killer_01
+    vis: private
+  c003:
+    name: 被翻动的抽屉
+    place: 书房
+    desc: 抽屉有被急翻的痕迹，账本不见了
+    dm: {round: 1, phase: search, to: all}
+    vis: must_public
+  c004:
+    name: 湿掉的雨靴
+    place: 走廊
+    desc: 一双男式雨靴，鞋底有泥，尺码偏大
+    vis: must_public
+  c005:
+    name: 账本残页
+    place: 厨房
+    desc: 灶膛里没烧干净的纸片，能看清"林木工 十万 三月"几个字
+    dm: {on_request: true}
+    requestable: true
+    vis: must_public
+
+acts:
+  - act_id: act1
+    title: 第一幕·封山
+    unlock:
+      phase: read
+    text: |
+      你睁开眼时，雨还在砸窗户。手机没有信号，山路塌了。
+      民宿老板躺在书房的地上，台灯倒在一旁。你手上拿到的是自己的剧本——
+      记住：你的秘密不能被人说破，否则你就输了。
+  - act_id: act2
+    title: 第二幕·现场
+    unlock:
+      phase: search
+    text: |
+      书房的窗是关着的，死者手边有一小截被剪断的电线。
+      你注意到木工的手上有旧伤，而他昨晚说自己在房间睡觉。
+  - act_id: act3
+    title: 第三幕·旧账
+    unlock:
+      phase: public_chat
+      min_clues: 1
+    text: |
+      有人提到"老板在外欠了不少钱"。
+      你想起三个月前的那张纸条——原来被欠的不止一个人。
+  - act_id: act5
+    title: 幕间·周谨的口供
+    unlock:
+      phase: public_chat
+      events:
+        - type: asked
+          target: npc_02
+          count: 2
+    text: |
+      周谨被连着问了两次，额头上见了汗。他终于压低声音：
+      "我半夜确实下过楼。可我推门进去的时候，他已经躺在地上了——我没杀人。"
+    on_unlock:
+      - target: npc_02
+        say: 你已经当着所有人的面承认半夜下过楼，之后不要再否认这件事。
+      - target: all
+        say: 周谨已经承认他半夜下过楼，进书房时老板已经倒在地上。
+
+  - act_id: act4
+    title: 终幕·天亮之前
+    unlock:
+      phase: vote
+    text: |
+      雨小了。天亮之后警察就会上山。
+      在开口之前，你只有一票。
+
+endings:
+  catch_killer:
+    title: 真相大白
+    text: |
+      电线上的勒痕、欠条的日期、还有灶膛里没烧尽的纸片，全都指向林木工。
+      他被带走时没有挣扎，只说了一句："他欠我的，不止十万。"
+  miss_killer:
+    title: 雨夜沉冤
+    text: |
+      你们把票投给了别人。警车开走时，林木工站在门口，手插在口袋里，
+      看着雨里那盏还没熄的台灯。三天后，他退房离开了这座山。

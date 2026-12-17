@@ -1,0 +1,518 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>剧本杀 · 多 Agent</title>
+<link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+
+<div id="lobby" class="app">
+  <aside class="sidebar">
+    <div class="brand">剧本杀<span>裁判驱动的多 Agent 对局</span></div>
+
+    <nav class="portal-tabs" aria-label="模块">
+      <button class="tab active" data-view="home">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>
+        <span>首页</span>
+      </button>
+      <button class="tab" data-view="upload">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="m6 10 6-6 6 6"/><path d="M4 20h16"/></svg>
+        <span>上传剧本</span>
+      </button>
+      <button class="tab" data-view="start">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4.5v15"/><path d="M7 4.5 19 12 7 19.5"/></svg>
+        <span>开始游戏</span>
+      </button>
+      <button class="tab" data-view="referee">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/><path d="M8 4v5"/></svg>
+        <span>裁判页面</span>
+      </button>
+      <button class="tab" data-view="admin">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5c0 5 3.4 8.4 7 10 3.6-1.6 7-5 7-10V6"/><path d="m9.5 12 2 2 3.5-4"/></svg>
+        <span>管理页面</span>
+      </button>
+      <button class="tab" data-view="settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10"/><path d="M18 7h2"/><circle cx="16" cy="7" r="2.2"/><path d="M4 17h4"/><path d="M12 17h8"/><circle cx="10" cy="17" r="2.2"/></svg>
+        <span>设置参数</span>
+      </button>
+    </nav>
+
+    <div class="side-foot">
+      <p>裁判驱动 · 多 Agent</p>
+      <p>模型调用只走服务端，key 不出服务端。</p>
+    </div>
+  </aside>
+
+  <div class="content">
+    <header class="pagehead" id="pagehead">
+      <h1 id="view-title">首页</h1>
+      <p id="view-sub">正在进行的对局和剧本库。</p>
+    </header>
+
+    <!-- ============ 首页：对局列表 + 剧本库 ============ -->
+    <section class="view active" data-view="home">
+      <p class="lede">裁判编译剧本，AI 演完一整局，你坐在牌桌边看。</p>
+
+      <div class="view-block">
+        <h2>对局列表</h2>
+        <div id="room-list" class="room-list"></div>
+        <p id="room-list-msg" class="up-msg"></p>
+        <div class="up-row join-row">
+          <input id="in-join-room" placeholder="房间号，如 8f063c8e" class="grow" autocomplete="off">
+          <input id="in-join-token" placeholder="房间令牌" class="grow" autocomplete="off">
+          <button class="btn tiny primary" id="btn-join">进房旁观</button>
+        </div>
+        <p class="mini">进房要房间号和令牌，开房时会给。只看列表不用进房。</p>
+      </div>
+
+      <div class="view-block">
+        <h2>剧本库</h2>
+        <section class="panel" data-panel="library">
+          <div class="lib-bar">
+            <input id="lib-search" class="grow" placeholder="搜索剧本名">
+            <select id="lib-tag-filter" title="按分类筛选">
+              <option value="">全部标签</option>
+            </select>
+            <button class="btn tiny ghost" id="btn-lib-refresh">刷新</button>
+          </div>
+          <div class="lib-filters" id="lib-filters"></div>
+          <div id="lib-grid" class="lib-grid"></div>
+          <p id="lib-msg" class="up-msg"></p>
+        </section>
+      </div>
+    </section>
+
+    <!-- ============ 上传剧本：素材上传 + 编译与确认 ============ -->
+    <section class="view" data-view="upload">
+      <div class="view-block">
+        <h2>上传素材</h2>
+        <section class="panel" data-panel="assets">
+          <div class="up-head">
+            <b>把文件拖进来就行</b>
+            <small>手册、角色本、线索表截图、录音都可以直接拖进下面的框。切卡、裁线索、识别手册全部由裁判后台处理，你不用点任何「切割」按钮。</small>
+          </div>
+          <div class="drop-area" id="drop-area">
+            <textarea id="in-script-text" rows="7"
+              placeholder="在这里粘贴文字，或把 PDF / Word / 图片 / 音频 / 视频拖进这个框……&#10;&#10;上传后裁判会自动识别类型：手册→编译流程，拼图→切卡，文档→裁线索。"></textarea>
+            <div class="drop-hint" id="drop-hint">支持 文字 / PDF / Word / 图片 / 音频 / 视频</div>
+          </div>
+          <div class="asset-tray" id="asset-tray"></div>
+          <div class="up-row">
+            <input id="in-script-name" placeholder="剧本名，如 my_story.yaml" class="grow">
+            <label class="btn tiny ghost" for="file-any">添加文件</label>
+            <input id="file-any" type="file" multiple hidden>
+            <button class="btn tiny ghost" id="btn-upload-text">保存当前 YAML</button>
+            <label class="btn tiny ghost" for="file-yaml">导入 .yaml</label>
+            <input id="file-yaml" type="file" accept=".yaml,.yml,.txt" hidden>
+            <button class="btn tiny primary" id="btn-ingest">AI 整理成 YAML</button>
+          </div>
+          <p id="up-msg" class="up-msg"></p>
+
+          <!-- 手动切割：默认收起，交给裁判自动处理即可 -->
+          <details class="advanced">
+            <summary>高级：手动指定切割（一般不用点）</summary>
+            <div class="up-row mt6">
+              <select id="sel-sheet" class="grow" title="选择一张含有多张线索卡的拼图"></select>
+              <button class="btn tiny ghost" id="btn-split-cards">切分线索卡</button>
+            </div>
+            <div id="card-result" class="card-result hidden"></div>
+            <div class="up-row mt6">
+              <select id="sel-doc" class="grow" title="选择 Word / 文本文档，按编号批次裁线索"></select>
+              <button class="btn tiny ghost" id="btn-split-doc">裁 Word 线索</button>
+            </div>
+            <div id="doc-result" class="card-result hidden"></div>
+            <div class="up-row mt6 hidden" id="doc-import-row">
+              <input id="in-doc-target" placeholder="导入到剧本文件名，如 剧本1.yaml" class="grow">
+              <button class="btn tiny" id="btn-doc-import">导入为官方线索</button>
+            </div>
+          </details>
+        </section>
+      </div>
+
+      <div class="view-block">
+        <h2>编译与确认</h2>
+        <section class="panel" data-panel="compile">
+          <p class="panel-sub">上传 DM 手册，裁判自动编译成流程数据库；核对无误后点「确认生效」。</p>
+          <div class="up-row">
+            <select id="sel-manual" class="grow" title="选择已上传的手册文档（PDF/Word/文本）"></select>
+            <button class="btn tiny primary" id="btn-compile-manual">裁判编译手册</button>
+          </div>
+          <p id="compile-msg" class="up-msg"></p>
+          <div id="compile-list" class="compile-list"></div>
+          <div id="compile-detail" class="compile-detail"></div>
+        </section>
+      </div>
+    </section>
+
+    <!-- ============ 开始游戏 ============ -->
+    <section class="view" data-view="start">
+      <div class="view-block">
+        <h2>开一桌</h2>
+        <section class="panel" data-panel="create">
+          <p class="panel-sub">选一个已确认的剧本，开一桌。AI 扮演全部角色，你坐在牌桌边看他们互相试探。</p>
+          <label class="field">
+            <span>你的名字</span>
+            <input id="in-name" maxlength="12" placeholder="例如 阿数" autocomplete="off">
+          </label>
+          <label class="field">
+            <span>游戏类型</span>
+            <select id="in-game-type">
+              <option value="murder" selected>剧本杀</option>
+              <option value="werewolf">角色23杀</option>
+              <option value="clocktower">血染钟楼</option>
+              <option value="zhajinhua">炸金花</option>
+              <option value="paodekuai">跑得快</option>
+              <option value="doudizhu">斗地主</option>
+              <option value="texas">德州扑克</option>
+              <option value="mahjong">麻将（四川血战到底）</option>
+            </select>
+          </label>
+          <div id="wolf-config" hidden>
+            <label class="field">
+              <span>总人数（6–12）</span>
+              <input id="in-wolf-players" type="number" min="6" max="12" value="9">
+            </label>
+            <label class="field">
+              <span>角色23（少于总人数一半）</span>
+              <input id="in-wolf-wolves" type="number" min="1" max="5" value="3">
+            </label>
+            <label class="field check"><input type="checkbox" id="in-wolf-seer" checked> 预言家</label>
+            <label class="field check"><input type="checkbox" id="in-wolf-witch" checked> 角色22</label>
+            <label class="field check"><input type="checkbox" id="in-wolf-hunter" checked> 猎人</label>
+            <label class="field check"><input type="checkbox" id="in-wolf-guard"> 守卫</label>
+            <label class="field check"><input type="checkbox" id="in-wolf-idiot"> 白痴</label>
+            <label class="field check"><input type="checkbox" id="in-wolf-knight"> 骑士</label>
+            <label class="field check"><input type="checkbox" id="in-wolf-king"> 狼王（狼 1 号）</label>
+            <p class="mini">平民自动补齐。开局时自动把「设置参数」里的玩家行数调到总人数，狼是前几行，逐行配模型。</p>
+          </div>
+          <div id="ct-config" hidden>
+            <label class="field">
+              <span>总人数（7–12）</span>
+              <input id="in-ct-players" type="number" min="7" max="12" value="9">
+            </label>
+            <p class="mini">剧本固定 Trouble Brewing（入门版）。角色按人数自动分配：9 人局为 5 村民 + 2 外来者 + 1 爪牙 + 1 角色21。开局时自动把「设置参数」里的玩家行数调到总人数，逐行配模型。</p>
+          </div>
+          <div id="zj-config" hidden>
+            <label class="field">
+              <span>人数（3–6）</span>
+              <input id="in-zj-players" type="number" min="3" max="6" value="4">
+            </label>
+            <label class="field">
+              <span>局数（系列总账打满为止）</span>
+              <input id="in-zj-hands" type="number" min="1" max="50" value="5">
+            </label>
+            <label class="field">
+              <span>底注</span>
+              <select id="in-zj-ante">
+                <option value="1" selected>1</option>
+                <option value="2">2</option>
+                <option value="5">5</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>注档上限</span>
+              <select id="in-zj-max-tier">
+                <option value="2">2 档</option>
+                <option value="3">3 档</option>
+                <option value="4">4 档</option>
+                <option value="5" selected>5 档</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>看牌倍数</span>
+              <select id="in-zj-seen-mult">
+                <option value="2" selected>2 倍</option>
+                <option value="3">3 倍</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>摊牌封顶轮次</span>
+              <input id="in-zj-max-rounds" type="number" min="5" max="50" value="20">
+            </label>
+            <label class="field check"><input type="checkbox" id="in-zj-235"> 235 规则（杂 235 杀豹子）</label>
+            <label class="field">
+              <span>动画速度</span>
+              <select id="in-zj-anim">
+                <option value="normal" selected>正常</option>
+                <option value="fast">快</option>
+                <option value="off">关</option>
+              </select>
+            </label>
+            <p class="mini">规则（v1）：每人 1000 筹码跨局结转，底注每人入池（可设 1/2/5）。牌型：豹子＞顺金＞金花＞顺子＞对子＞散牌，A23 为最小顺子。注档上限可设（默认 5 档），闷牌付 1 倍、看牌付倍数可设（默认 2 倍）；轮到时可先看牌再行动。第 2 轮起可比牌（付跟注额），输者弃牌，平局先开者负。摊牌封顶轮次可设（默认 20 轮）强制摊牌；235 规则可开（杂 235 杀豹子）。输光下局自动补仓到 1000（记补仓次数），打满局数出系列总账。逐座位模型用「设置参数」里的玩家行。</p>
+          </div>
+          <div id="pdk-config" hidden>
+            <label class="field">
+              <span>局数（系列总分打满为止）</span>
+              <input id="in-pdk-hands" type="number" min="1" max="50" value="5">
+            </label>
+            <label class="field">
+              <span>先出方式</span>
+              <select id="in-pdk-first">
+                <option value="spade3" selected>黑桃 3 先出</option>
+                <option value="winner">上局赢家先出</option>
+                <option value="random">随机先出</option>
+              </select>
+            </label>
+            <label class="field check"><input type="checkbox" id="in-pdk-bomb"> 炸弹计分（每个炸弹负者各多扣 2 分）</label>
+            <label class="field check"><input type="checkbox" id="in-pdk-report" checked> 报张（剩 1 张公开提示）</label>
+            <label class="field">
+              <span>动画速度</span>
+              <select id="in-pdk-anim">
+                <option value="normal" selected>正常</option>
+                <option value="fast">快</option>
+                <option value="off">关</option>
+              </select>
+            </label>
+            <p class="mini">规则（湖南常见版 v1）：固定 3 人，48 张牌（去掉大小王、三张 2 只留黑桃 2、去掉一张 A），每人 16 张。先出方式可设：黑桃 3 先出（默认，第一手必须含黑桃 3）/上局赢家先出/随机先出。牌型：单张/对子/三张/三带一/三带二/顺子（≥5）/连对（≥3 对）/飞机（可带翅膀）/炸弹（四张同点）。跟牌须同型同长比主值大，炸弹可管任意非炸弹、炸弹间比点；炸弹计分可开（每个炸弹使两名负者各多扣 2 分给胜者，默认关）。有牌能管也可过牌（可过版），其余两家都过则最后出牌者重新领出。报张可关（默认开，剩最后 1 张公开报张）。先出完者胜，其余按剩余张数每张扣 1 分，胜者得两家所扣之和；多局累计总分，打满出总分榜。逐座位模型用「设置参数」里的玩家行。</p>
+          </div>
+          <div id="ddz-config" hidden>
+            <label class="field">
+              <span>局数（系列总分打满为止）</span>
+              <input id="in-ddz-hands" type="number" min="1" max="50" value="5">
+            </label>
+            <label class="field check"><input type="checkbox" id="in-ddz-shuffle" checked> 洗牌（关 = 不洗牌，用上局回收牌序发牌）</label>
+            <label class="field">
+              <span>地主产生方式</span>
+              <select id="in-ddz-landlord">
+                <option value="bid" selected>叫分</option>
+                <option value="grab">抢地主</option>
+                <option value="random">随机指定</option>
+                <option value="rotate">轮流坐庄</option>
+              </select>
+            </label>
+            <label class="field check"><input type="checkbox" id="in-ddz-bomb-double" checked> 炸弹翻倍</label>
+            <label class="field check"><input type="checkbox" id="in-ddz-spring" checked> 春天翻倍</label>
+            <label class="field">
+              <span>动画速度</span>
+              <select id="in-ddz-anim">
+                <option value="normal" selected>正常</option>
+                <option value="fast">快</option>
+                <option value="off">关</option>
+              </select>
+            </label>
+            <p class="mini">规则（经典 3 人场 v1）：54 张全副（带大小王），每人 17 张、留 3 张底牌。洗牌可关（关 = 不洗牌：首局用有序牌组、之后用上局回收牌序发牌，牌桌标注「不洗牌」）。地主产生方式可选：叫分（默认，随机首叫，顺时针每人叫一次，只能不叫或叫更高的分 1/2/3 分，有人叫 3 分立即定地主）/抢地主（依次抢/不抢，最后抢者为地主，基础 1 分，每多一次抢夺倍数 ×2）/随机指定（基础 1 分）/轮流坐庄（按局号轮转，基础 1 分）；叫分/抢地主全员不参与重新发牌（重发满 5 次仍无人，随机指定地主按 1 分计）。地主拿底牌凑 20 张（底牌公开亮出）先出，两名农民同队。牌型：单张/对子/三张/三带一/三带二/顺子（≥5）/连对（≥3 对）/飞机（可带翅膀，每组三张带 2 张，单对混搭）/四带二（带 2 张或带 2 对，不是炸弹）/炸弹（四张同点）/王炸（双王）。管上：王炸管一切且无牌可管，炸弹管除王炸外的一切，其余同型同长比主值。有牌能管也可过牌（可过版），其余两家都过则最后出牌者重新领出；剩 2 张起公开报张。结算翻倍（定死）：基础分 = 叫分档（抢地主/随机/轮庄为 1 分），每个炸弹 ×2、王炸 ×2、春天 ×2（地主胜且两名农民全程一张未出，或农民胜且地主全程只出过一手）；炸弹翻倍、春天翻倍可分别关闭。单份 = 基础分 × 倍数，地主胜得 2 份、两名农民各付 1 份，农民胜反之（农民同队、零和）。多局累计总分，打满出总分榜。逐座位模型用「设置参数」里的玩家行。</p>
+          </div>
+          <div id="tx-config" hidden>
+            <label class="field">
+              <span>人数（2–6）</span>
+              <input id="in-tx-players" type="number" min="2" max="6" value="6">
+            </label>
+            <label class="field">
+              <span>局数（系列总账打满为止）</span>
+              <input id="in-tx-hands" type="number" min="1" max="50" value="5">
+            </label>
+            <label class="field">
+              <span>小盲（大盲 = 小盲 × 2）</span>
+              <select id="in-tx-sb">
+                <option value="1">1 / 2</option>
+                <option value="2">2 / 4</option>
+                <option value="5" selected>5 / 10</option>
+                <option value="10">10 / 20</option>
+                <option value="25">25 / 50</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>起始筹码（至少 20 个大盲）</span>
+              <input id="in-tx-chips" type="number" min="100" step="50" value="1000">
+            </label>
+            <label class="field">
+              <span>下注结构</span>
+              <select id="in-tx-betting">
+                <option value="nolimit" selected>无限注</option>
+                <option value="limit">限注（固定注额，每轮最多 4 层）</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>动画速度</span>
+              <select id="in-tx-anim">
+                <option value="normal" selected>正常</option>
+                <option value="fast">快</option>
+                <option value="off">关</option>
+              </select>
+            </label>
+            <p class="mini">规则（无限/限注德州 v1）：按钮庄家位每局轮转，小盲/大盲强制下注（2 人时按钮即小盲）。发底牌 → 翻牌（3 张）→ 转牌 → 河牌共四轮下注，每轮从庄家下家（翻前从大盲下家）起顺时针行动，可弃牌/让牌/跟注/加注/全下。全下按投入分层建主池与边池（没人能赢的超额投入退还），摊牌 7 张选 5 比大小：皇家同花顺＞同花顺＞四条＞葫芦＞同花＞顺子＞三条＞两对＞一对＞高牌，同点均分（余数按按钮下家环序逐个 +1）。筹码跨局结转，输光下局自动补仓（记补仓次数），打满局数出系列总账。逐座位模型用「设置参数」里的玩家行。</p>
+          </div>
+          <div id="mj-config" hidden>
+            <label class="field">
+              <span>局数（系列总分打满为止）</span>
+              <input id="in-mj-hands" type="number" min="1" max="20" value="3">
+            </label>
+            <label class="field check"><input type="checkbox" id="in-mj-dingque" checked> 定缺（开局选一门缺，留缺门不能胡）</label>
+            <label class="field">
+              <span>封顶番</span>
+              <select id="in-mj-cap">
+                <option value="3" selected>三番封顶</option>
+                <option value="5">五番封顶</option>
+                <option value="0">不封顶</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>对局模式</span>
+              <select id="in-mj-mode">
+                <option value="blood" selected>血战到底（打到 3 家胡或摸完）</option>
+                <option value="one">打完一局即止（第一家胡就结束）</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>动画速度</span>
+              <select id="in-mj-anim">
+                <option value="normal" selected>正常</option>
+                <option value="fast">快</option>
+                <option value="off">关</option>
+              </select>
+            </label>
+            <p class="mini">规则（四川血战到底 v1）：固定 4 人，筒/条/万 108 张（无花无字牌），每人 13 张、庄家 14 张。不吃、只碰/杠/胡；一炮多响。杠即时结算：直杠点杠者付 2 分、巴杠其余未胡者各付 1 分（可被抢杠）、暗杠其余未胡者各付 2 分。番型：平胡 1 番，碰碰胡/七对 +1（龙七对再 +1），清一色 +2，杠上花/抢杠 +1；单位分 = 2^(番-1)。自摸其余未胡者各付单位分 +1（加底），点炮/抢杠由付款者付单位分。血战到底：胡牌者停手，其余人继续打到 3 家胡或摸完牌；流局查叫：未听者赔听牌者封顶单位分，花猪（未定缺完门或留缺门未听）双倍赔付。逐座位模型用「设置参数」里的玩家行。</p>
+          </div>
+          <label class="field" id="field-script">
+            <span>剧本</span>
+            <select id="in-script"></select>
+          </label>
+          <button id="btn-create" class="btn primary wide">创建房间</button>
+          <p id="lobby-err" class="err"></p>
+          <p class="lobby-tip">创建后把地址发给朋友，他们用同一链接进同一桌。</p>
+        </section>
+      </div>
+
+      <div class="view-block">
+        <h2>本局模型</h2>
+        <div id="model-snapshot-preview" class="model-preview">
+          <p class="mini">加载中…</p>
+        </div>
+        <p class="mini">开局时按上面这套配置快照，局内不再改。改配置去<a href="#" id="link-settings">设置参数</a>。</p>
+      </div>
+    </section>
+
+    <!-- ============ 裁判页面：牌桌 + 消息流 + 侧栏 ============ -->
+    <section class="view" data-view="referee">
+      <header class="topbar">
+        <div class="roomline">
+          <span class="tag">房间 <b id="room-id">—</b></span>
+          <span class="tag" id="script-name">—</span>
+          <span class="tag" id="round">第 1 轮</span>
+          <span class="tag">我 <b id="role-line">—</b></span>
+        </div>
+        <ol class="track" id="track"></ol>
+        <div class="online" id="online"></div>
+        <button class="btn tiny" id="btn-share">邀请链接</button>
+      </header>
+
+      <main>
+        <section class="stage">
+          <div class="table" id="table"></div>
+          <div class="log" id="log"></div>
+        </section>
+
+        <aside class="side">
+          <div class="panel" id="rules-panel">
+            <h3>线索规则</h3>
+            <div class="rule-line"><span>每轮可问 DM</span><b id="rule-requests">—</b></div>
+            <div class="rule-line"><span>最多私藏</span><b id="rule-private">—</b></div>
+            <div class="rule-line"><span>必须公开的线索最多压</span><b id="rule-hide">—</b></div>
+            <div class="rule-line"><span>DM 手里还没发</span><b id="rule-pending">—</b></div>
+          </div>
+
+          <div class="panel">
+            <h3>已公示线索 <em id="public-count">0</em></h3>
+            <div id="public-clues" class="clues"></div>
+          </div>
+
+          <div class="panel hidden" id="auto-panel">
+            <h3>自动对局</h3>
+            <div class="vote-row">
+              <select id="in-rounds">
+                <option value="0" selected>按剧本轮数</option>
+              </select>
+              <select id="in-density" title="每轮发言密度">
+                <option value="normal" selected>标准密度</option>
+                <option value="rich">丰富（多说多搜）</option>
+                <option value="minimal">精简（跑得快）</option>
+              </select>
+              <button class="btn primary" id="btn-auto">开始</button>
+            </div>
+            <p class="mini" id="auto-hint">全 AI 自动推进，默认按剧本线索轮数跑完。</p>
+          </div>
+
+          <div class="panel actions">
+            <button class="btn wide" id="btn-next">推进阶段</button>
+            <button class="btn ghost wide" id="btn-state">查看局面</button>
+          </div>
+        </aside>
+      </main>
+    </section>
+
+    <!-- ============ 管理页面：模块 + 评分 + 后台 ============ -->
+    <section class="view" data-view="admin">
+      <div class="view-block">
+        <h2>模块</h2>
+        <section class="panel" data-panel="modules">
+          <p class="panel-sub">按剧本配置网站行为：<b>轮数 / 每轮时长 / 线索池 / 互动密度 / 投票 / 评分</b>。
+            关闭某个模块 = 该环节真的不执行（不是参数变 0）。保存需要裁判令牌。</p>
+          <div class="up-row">
+            <select id="sel-mod-script" class="grow" title="选择已编译的剧本"></select>
+            <input id="in-mod-token" placeholder="裁判令牌" class="grow" type="password">
+          </div>
+          <div class="up-row mt6">
+            <button class="btn tiny primary grow" id="btn-load-modules">加载模块配置</button>
+          </div>
+          <p id="mod-msg" class="up-msg"></p>
+          <div id="mod-list" class="mod-list"></div>
+        </section>
+      </div>
+
+      <div class="view-block">
+        <h2>评分</h2>
+        <section class="panel" data-panel="scores">
+          <p class="panel-sub">对 AI 角色的表现打分，<b>仅主持人可见</b>。需要裁判令牌
+            （项目根目录 <code>referee_token.txt</code>）。</p>
+          <div class="up-row">
+            <input id="in-score-room" placeholder="房间号，如 8f063c8e" class="grow">
+            <input id="in-score-token" placeholder="裁判令牌" class="grow" type="password">
+          </div>
+          <div class="up-row mt6">
+            <button class="btn tiny primary grow" id="btn-load-scores">查看评分</button>
+            <button class="btn tiny ghost" id="btn-recompute-scores">重算（含扮演）</button>
+          </div>
+          <p id="score-msg" class="up-msg"></p>
+          <div id="score-list" class="score-list"></div>
+        </section>
+      </div>
+
+      <div class="view-block">
+        <h2>管理后台</h2>
+        <div class="admin-frame-wrap">
+          <iframe class="admin-frame" src="/admin" title="管理后台"></iframe>
+        </div>
+        <p class="mini">后台打不开时，<a href="/admin" target="_blank" rel="noopener">在新标签页打开管理后台</a>。</p>
+      </div>
+    </section>
+
+    <!-- ============ 设置参数：模型与厂家 ============ -->
+    <section class="view" data-view="settings">
+      <div id="settings-root"></div>
+    </section>
+  </div>
+</div>
+
+<div class="drawer-mask hidden" id="drawer-mask"></div>
+<div class="drawer hidden" id="drawer">
+  <div class="drawer-head">
+    <img id="d-av" class="d-av" alt="">
+    <div class="d-meta">
+      <div class="d-name" id="d-name">—</div>
+    </div>
+    <button class="btn tiny ghost" id="d-close">✕</button>
+  </div>
+  <div class="drawer-tabs" id="d-tabs">
+    <button class="dtab active" data-dtab="thoughts">推理</button>
+    <button class="dtab" data-dtab="graph">图谱</button>
+    <button class="dtab" data-dtab="goals">任务</button>
+  </div>
+  <div class="drawer-body" id="d-body"></div>
+</div>
+
+<script src="/assets/app.js"></script>
+<script src="/assets/settings.js"></script>
+</body>
+</html>

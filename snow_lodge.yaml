@@ -1,0 +1,175 @@
+meta:
+  name: 雪岭疗养院
+  mode: auto
+  desc: 暴雪封山，院长离奇溺亡，四人各怀鬼胎。
+  rules: {requests_per_round: 1, max_private_clues: 3, hide_rounds: 1}
+  phase_lines: {read: 阅读角色背景与第一幕剧情, search: 搜查现场获取线索, public_chat: 公开讨论疑点, private_chat: 私聊交换秘密, vote: 投票指认凶手}
+characters:
+  gu_qing:
+    name: 顾青
+    identity: killer
+    background: 副院长，掌管财务十年，面临被变相逼退的危机。
+    secret: 昨晚在温泉池与院长发生激烈争执，失手将其勒晕并推入水中。
+    appearance: 四十岁左右，盘发一丝不苟，穿着深色职业套装，神情冷峻。
+    alibi: 昨晚十点一直在办公室对账，有账本为证。
+    script: |
+      你是疗养院的副院长顾青。院长沈国栋要把你调去偏远分院，薪资减半，这明显是逼你辞职。昨晚十点，你拿着调职通知去找他理论。他在温泉池边嘲笑你离了他什么都不是。你愤怒之下抓住他的浴袍腰带想把他拉回来，结果腰带断裂，你顺势用断带勒住他的脖子。他挣扎了几下不动了，你惊慌失措，为了掩盖罪行，将他推入温泉池伪装成溺水意外。你记得当时外面雨很大，没人看见。你现在必须咬定自己一直在办公室，绝不能让人知道你去过温泉池。
+    goals:
+      - 隐瞒自己去过温泉池的事实，伪造完美的办公室不在场证明。
+      - 引导大家怀疑韩雪的药物或阿荣的债务动机。
+  han_xue:
+    name: 韩雪
+    identity: civilian
+    background: 主治医生，长期为院长开具安眠药。
+    secret: 昨晚给院长开了双倍剂量的安眠药，担心被指控用药过量致死。
+    appearance: 三十岁出头，戴着金丝眼镜，穿着白大褂，气质清冷。
+    alibi: 昨晚十点半去药房取药，有领药单记录。
+    script: |
+      你是医生韩雪。院长长期失眠，最近情况加重，你给他开了双倍剂量的安眠药。虽然这是遵医嘱，但如果他死了，你可能会被怀疑用药不当甚至谋杀。昨晚十点半你去药房取了药，之后回宿舍休息。你并不知道院长具体死亡时间，但听到风声说他死于溺水。你担心警方会检查你的处方记录，所以你想强调药物只是助眠，不足以致死。你对程野这个突然出现的住客感到好奇，觉得他眼神不对劲。
+    goals:
+      - 证明安眠药剂量在安全范围内，撇清医疗责任。
+      - 查清程野的真实身份和目的。
+  a_rong:
+    name: 阿荣
+    identity: civilian
+    background: 护工，欠下巨额赌债，曾被院长资助。
+    secret: 昨晚锅炉房温度异常，其实他中途离开过一段时间去躲债主电话。
+    appearance: 二十多岁，身材瘦弱，穿着脏兮兮的护工服，眼神闪躲。
+    alibi: 昨晚十一点在锅炉房加煤。
+    script: |
+      你是护工阿荣。你欠了高利贷，院长之前帮你垫过钱，但最近天天催你还钱，还威胁要开除你。昨晚你确实在锅炉房，但十点左右你因为害怕接债主电话，偷偷溜出去了一会儿，大概半小时后才回去加煤。所以你无法证明十点至十点半的行踪。你看到顾青昨晚神色慌张地从走廊经过，但你不敢多说，怕惹祸上身。你只想赶紧拿到工资还债，不想卷入命案。
+    goals:
+      - 隐瞒自己中途离开锅炉房的事实，避免成为嫌疑人。
+      - 试探顾青是否知道你的秘密，或者能否利用这一点。
+  cheng_ye:
+    name: 程野
+    identity: civilian
+    background: 住客，实为院长私生子，来调查母亲当年坠楼真相。
+    secret: 昨晚潜入档案室偷走了2013年的坠楼记录，并发现了遗嘱草稿。
+    appearance: 二十五岁左右，穿着休闲冲锋衣，目光锐利，带着几分戾气。
+    alibi: 昨晚十点在自己的房间休息。
+    script: |
+      你是程野，表面是住客，实际上是院长沈国栋的私生子。你母亲当年在疗养院“意外”坠楼身亡，你怀疑是院长所为。你潜伏进来是为了寻找证据。昨晚十点，你翻进档案室，偷走了一份2013年的坠楼记录，还在抽屉里发现了一份遗嘱草稿，上面写着把疗养院留给你。你很震惊，不知道这是陷阱还是真情流露。你没有杀人动机，因为你刚知道自己是继承人。你需要找出杀害院长的真凶，同时保护那份坠楼记录不被发现。
+    goals:
+      - 找出杀害院长的真凶，为母亲和自己讨回公道。
+      - 隐藏自己潜入档案室和持有遗嘱草稿的事实。
+clues:
+  c_belt:
+    name: 断掉的浴袍腰带
+    place: 温泉池边
+    desc: 一根断裂的丝质腰带，切口参差不齐，像是被暴力扯断。
+    vis: public
+    holder: null
+    dm: {round: 1, phase: search, to: all}
+    media: [m14f8c74859]
+    doc: |
+      腰带断口处纤维外露，显示受力极大且瞬间断裂。上面沾有少量温泉水和泥渍。
+    requestable: false
+  c_prescription:
+    name: 药房领药单
+    place: 药房
+    desc: 韩雪昨晚十点半签署的领药单，显示领取了双倍剂量安眠药。
+    vis: must_public
+    holder: null
+    dm: {round: 1, phase: search, to: han_xue}
+    media: []
+    doc: |
+      药品名称：佐匹克隆。数量：14片（双倍周剂量）。签字：韩雪。时间：22:30。
+    requestable: false
+  c_coal:
+    name: 锅炉房记录
+    place: 锅炉房
+    desc: 加煤记录显示十一点有人操作，但温度记录仪显示十点温度已下降。
+    vis: public
+    holder: null
+    dm: {round: 1, phase: search, to: all}
+    media: []
+    doc: |
+      温度曲线在22:00出现明显低谷，持续约30分钟，随后回升。加煤日志签字：阿荣，时间23:00。
+    requestable: false
+  c_archive:
+    name: 被翻动的档案柜
+    place: 档案室
+    desc: 2013年的档案柜锁被撬开，里面少了一份关于坠楼事故的记录。
+    vis: public
+    holder: null
+    dm: {round: 1, phase: search, to: all}
+    media: []
+    doc: |
+      柜门有轻微撬痕，灰尘分布不均，显示近期有人翻动。缺失文件编号：2013-09-12。
+    requestable: false
+  c_will:
+    name: 遗嘱草稿
+    place: 院长办公室抽屉
+    desc: 一份未公证的遗嘱草稿，指定程野为疗养院唯一继承人。
+    vis: private
+    holder: cheng_ye
+    dm: null
+    media: []
+    doc: |
+      本人沈国栋，自愿将名下所有财产及疗养院经营权留给程野。日期：上周。
+    requestable: false
+  c_transfer:
+    name: 调职通知书
+    place: 顾青的办公桌
+    desc: 一份发给顾青的调职通知，职位降级，薪资减半。
+    vis: private
+    holder: gu_qing
+    dm: null
+    media: []
+    doc: |
+      兹任命顾青为分院后勤主管，即日起生效。原职务解除。
+    requestable: false
+  c_autopsy:
+    name: 法医初检报告
+    place: 停尸间
+    desc: 死者颈部有压痕，肺部积水，疑似先被勒晕后溺亡。
+    vis: public
+    holder: null
+    dm: {round: 2, phase: search, to: all}
+    media: [m95d634c0d1]
+    doc: |
+      死者沈国栋，男，58岁。颈部可见环形压痕，皮下出血，符合绳索类物体勒压特征。肺泡内检出大量温水及泥沙，提示生前入水。死因推测：机械性窒息合并溺亡。
+    requestable: false
+  c_audio:
+    name: 深夜走廊录音
+    place: 监控室
+    desc: 昨晚十点左右的走廊监控音频，录到脚步声和一声闷响。
+    vis: public
+    holder: null
+    dm: {on_request: true}
+    media: [m38feeb3b56]
+    doc: |
+      音频内容：22:05左右，沉重的脚步声由远及近，随后是一声闷响（类似物体倒地或撞击），接着是急促的雨声掩盖了一切。
+    requestable: true
+  c_debt:
+    name: 阿荣的催债短信
+    place: 阿荣的手机
+    desc: 昨晚九点半收到的催债短信，威胁如果不还钱就让他好看。
+    vis: private
+    holder: a_rong
+    dm: null
+    media: []
+    doc: |
+      短信内容：阿荣，今晚最后期限，不还钱就卸你一条腿。
+    requestable: false
+  c_uncategorized:
+    name: 未归类素材
+    place: 未知
+    desc: 窗外持续的暴雨声，导致视线受阻，声音传播受限。
+    vis: public
+    holder: null
+    dm: {on_request: true}
+    media: [m38feeb3b56]
+    doc: |
+      昨晚暴雨如注，雷声阵阵，室外能见度极低，声音容易被雨声掩盖。
+    requestable: true
+acts:
+  - act_id: act1
+    title: 第一幕·暴雪惊魂
+    unlock: {phase: read}
+    text: |
+      暴雪已经下了整整两天，雪岭疗养院成了一座孤岛。今早清晨，护工阿荣在清理温泉池时，发现院长沈国栋漂浮在水中，早已没了气息。警方因天气原因无法及时赶到，你们四人被困在这里，必须自行找出真相。院长死于昨晚十点至十一点之间，而你们每个人，都有不可告人的秘密。
+endings:
+  catch_killer: {title: 真相大白, text: 顾青承认了在争执中失手杀害院长的罪行。虽然并非预谋，但法律不会宽恕。雪停之后，警车带走了她，也带走了疗养院多年的阴霾。}
+  miss_killer: {title: 雪掩罪恶, text: 你们没能找出真正的凶手。顾青混在人群中，看着警察以“意外溺亡”结案。她保住了自由，但每当夜深人静，那根断裂的腰带总会出现在她的噩梦中。}
